@@ -574,7 +574,10 @@ function rawMaxOutputOf(entry) {
 export function isSyntheticCodexTemplate(entry) {
   if (!entry || typeof entry !== 'object') return false
   if (rawMaxOutputOf(entry) !== undefined) return false
-  if (entry.context_window === 500000 && entry.max_context_window === 872000) {
+  if (
+    (entry.context_window === 500000 && entry.max_context_window === 872000)
+    || (entry.context_window === 272000 && entry.max_context_window === 272000)
+  ) {
     return true
   }
   const levels = Array.isArray(entry.supported_reasoning_levels)

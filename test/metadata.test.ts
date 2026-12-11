@@ -423,3 +423,51 @@ test('keeps a fresh models.dev cache for 24 hours while other sources honor the 
     globalThis.fetch = previousFetch
   }
 })
+
+test('calibrates CPA v8 272000 placeholder templates without max output, while preserving explicit max_tokens', () => {
+  const placeholderEntry = {
+    slug: 'gemini-4-neon',
+    display_name: 'gemini-4-neon',
+    context_window: 272000,
+    max_context_window: 272000,
+    input_modalities: ['text', 'image'],
+    supported_reasoning_levels: [
+      { effort: 'low' },
+      { effort: 'medium' },
+      { effort: 'high' },
+      { effort: 'xhigh' },
+    ],
+  }
+  assert.equal(isSyntheticCodexTemplate(placeholderEntry), true)
+  assert.equal(entryNeedsCalibration(placeholderEntry), true)
+
+  const explicitMaxOutputEntry = {
+    slug: 'custom-272k-model',
+    display_name: 'custom-272k-model',
+    context_window: 272000,
+    max_context_window: 272000,
+    max_tokens: 128000,
+    input_modalities: ['text', 'image'],
+    supported_reasoning_levels: [
+      { effort: 'low' },
+      { effort: 'high' },
+    ],
+  }
+  assert.equal(isSyntheticCodexTemplate(explicitMaxOutputEntry), false)
+  assert.equal(entryNeedsCalibration(explicitMaxOutputEntry), false)
+
+  const index = buildLiteLlmMetadataIndex({
+    'gemini/gemini-4-neon': {
+      litellm_provider: 'gemini',
+      mode: 'chat',
+      max_input_tokens: 1048576,
+      max_output_tokens: 65536,
+      supports_vision: true,
+      supports_reasoning: true,
+    },
+  })
+  const payload = calibrateCatalogPayload({ models: [placeholderEntry] }, [index])
+  const models = readCatalog(payload, defaults)
+  assert.equal(models[0]?.contextWindow, 1048576)
+  assert.equal(models[0]?.maxTokens, 65536)
+})
